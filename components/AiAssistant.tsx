@@ -48,14 +48,14 @@ export default function AiAssistant() {
       <button
         onClick={() => setOpen(!open)}
         aria-label="AI Grocery Assistant"
-        className="fixed bottom-20 right-4 z-50 flex items-center gap-2 rounded-full bg-green-600 px-4 py-3 font-semibold text-white shadow-lg hover:bg-green-700 md:bottom-6"
+        className="fixed bottom-24 right-3 z-40 flex items-center gap-2 rounded-full bg-green-600 p-3 font-semibold text-white shadow-lg hover:bg-green-700 sm:right-4 lg:bottom-6 lg:px-4"
       >
         {open ? <X className="h-5 w-5" /> : <Bot className="h-5 w-5" />}
-        <span className="hidden sm:inline">AI Assistant</span>
+        <span className="hidden lg:inline">AI Assistant</span>
       </button>
 
       {open && (
-        <div className="fixed bottom-36 right-4 z-50 flex h-[480px] w-[min(92vw,380px)] flex-col overflow-hidden rounded-3xl border border-green-100 bg-white shadow-2xl md:bottom-24">
+        <div className="fixed bottom-40 right-3 z-40 flex h-[480px] w-[min(92vw,380px)] flex-col overflow-hidden rounded-3xl border border-green-100 bg-white shadow-2xl sm:right-4 lg:bottom-24">
           <div className="bg-green-700 px-5 py-4 text-white">
             <p className="font-bold">GreenBasket AI Assistant</p>
             <p className="text-xs text-green-100">Online • answers from real store products</p>
