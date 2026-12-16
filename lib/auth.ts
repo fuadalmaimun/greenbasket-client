@@ -18,7 +18,7 @@ function getDatabase() {
   const uri = process.env.MONGODB_URI;
   if (uri) {
     const client = new MongoClient(uri);
-    return mongodbAdapter(client.db(), { client });
+    return mongodbAdapter(client.db("greenbasket"), { client }) // same database as the server;
   }
   // Memory adapter needs empty collections for each Better Auth model
   return memoryAdapter({
