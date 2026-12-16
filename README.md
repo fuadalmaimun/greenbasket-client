@@ -5,6 +5,12 @@ Frontend for **GreenBasket – Smart Grocery Marketplace & Delivery System**
 
 **Live URL:** _add the Vercel client URL here after deployment_
 
+## Project Links
+
+- Client repository: https://github.com/fuadalmaimun/greenbasket-client
+- Server repository: https://github.com/fuadalmaimun/greenbasket-server
+- Live site: _add the Vercel client URL here after deployment_
+
 ## Purpose
 
 Next.js App Router + TypeScript grocery marketplace connecting customers
