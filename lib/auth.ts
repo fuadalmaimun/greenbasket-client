@@ -78,7 +78,7 @@ export const auth = betterAuth({
           } else if (data.role === "store-manager") {
             // New store managers wait for admin approval
             data.status = "pending";
-            data.storeId = `store-${user.email.split("@")[0].replace(/[^a-z0-9]/g, "-")}`;
+            data.storeId = user.email === "manager@greenbasket.com" ? "store-greenfarm" : `store-${user.email.split("@")[0].replace(/[^a-z0-9]/g, "-")}`;
           } else {
             data.role = "customer";
             data.status = "active";
