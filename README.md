@@ -3,7 +3,7 @@
 Frontend for **GreenBasket – Smart Grocery Marketplace & Delivery System**
 (Assignment 10, Category 07).
 
-**Live URL:** https://greenbasket-client-programing-hero1.vercel.app
+**Live URL:** https://greenbasket-client.vercel.app
 
 ## Project Links
 

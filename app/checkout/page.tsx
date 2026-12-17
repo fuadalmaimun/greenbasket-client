@@ -52,11 +52,13 @@ export default function CheckoutPage() {
         couponCode: discountPercent ? couponCode : undefined,
         items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
       });
-      clearCart();
       if (data.checkoutUrl) {
+        // Cart is cleared on the success page, so cancelling
+        // Stripe payment does not lose the cart items.
         // Go to Stripe Checkout (or demo success page)
         window.location.href = data.checkoutUrl;
       } else {
+        clearCart();
         toastSuccess("Order placed! Pay cash when your groceries arrive.");
         router.push(`/success?order=${data.order.orderNumber}`);
       }
