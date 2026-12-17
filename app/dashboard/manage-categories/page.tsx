@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Pencil, PlusCircle, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { DashboardLoading, useRoleGuard } from "@/components/dashboard";
+import ImageUpload from "@/components/ImageUpload";
 import { Button, Card, EmptyState, Input, confirmDialog, toastError, toastSuccess } from "@/components/ui";
 import { api, apiError, fetchCategories } from "@/lib/api";
 import { Category } from "@/lib/types";
@@ -59,9 +60,9 @@ export default function ManageCategoriesPage() {
 
       <Card className="mt-5">
         <h2 className="font-extrabold text-green-950">Add New Category</h2>
-        <form onSubmit={addCategory} className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+        <form onSubmit={addCategory} className="mt-4 grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
           <Input required placeholder="Category name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          <Input placeholder="Category image URL" value={form.image} onChange={(e) => setForm({ ...form, image: e.target.value })} />
+          <ImageUpload label="Category Image" value={form.image} onChange={(url) => setForm({ ...form, image: url })} previewClassName="h-24 w-full rounded-2xl object-cover" />
           <Button type="submit"><PlusCircle className="h-4 w-4" /> Add Category</Button>
         </form>
       </Card>
@@ -69,9 +70,9 @@ export default function ManageCategoriesPage() {
       {editing && (
         <Card className="mt-5 border-green-300">
           <h2 className="font-extrabold text-green-950">Edit Category</h2>
-          <form onSubmit={saveEdit} className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+          <form onSubmit={saveEdit} className="mt-4 grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
             <Input required value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
-            <Input value={editing.image} onChange={(e) => setEditing({ ...editing, image: e.target.value })} placeholder="Image URL" />
+            <ImageUpload label="Category Image" value={editing.image} onChange={(url) => setEditing({ ...editing, image: url })} previewClassName="h-24 w-full rounded-2xl object-cover" />
             <span className="flex gap-2">
               <Button type="submit">Save</Button>
               <Button type="button" variant="outline" onClick={() => setEditing(null)}>Cancel</Button>

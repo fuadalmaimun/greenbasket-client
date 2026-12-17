@@ -6,6 +6,7 @@ import { Leaf, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import ImageUpload from "@/components/ImageUpload";
 import { Button, Input, Select, toastError, toastSuccess } from "@/components/ui";
 import { signIn, signUp } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
@@ -86,7 +87,7 @@ export default function RegisterPage() {
           <form onSubmit={handleRegister} className="space-y-4">
             <Input required placeholder="Full Name" value={form.name} onChange={(e) => update("name", e.target.value)} />
             <Input type="email" required placeholder="Email Address" value={form.email} onChange={(e) => update("email", e.target.value)} />
-            <Input placeholder="Photo URL (optional)" value={form.image} onChange={(e) => update("image", e.target.value)} />
+            <ImageUpload label="Profile Photo (optional)" value={form.image} onChange={(url) => update("image", url)} publicUpload previewClassName="h-28 w-28 rounded-full object-cover" />
             <Input placeholder="Phone Number" value={form.phone} onChange={(e) => update("phone", e.target.value)} />
 
             <div>

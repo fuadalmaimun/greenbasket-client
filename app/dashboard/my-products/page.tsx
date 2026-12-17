@@ -6,6 +6,7 @@ import { Pencil, PlusCircle, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { DashboardLoading, useRoleGuard } from "@/components/dashboard";
+import ImageUpload from "@/components/ImageUpload";
 import { Badge, Button, Card, EmptyState, Input, confirmDialog, toastError, toastSuccess } from "@/components/ui";
 import { api, apiError } from "@/lib/api";
 import { Product } from "@/lib/types";
@@ -42,6 +43,7 @@ export default function MyProductsPage() {
         discountPrice: editing.discountPrice ? Number(editing.discountPrice) : undefined,
         stock: Number(editing.stock),
         description: editing.description,
+        image: editing.image,
       });
       toastSuccess("Product updated");
       setEditing(null);
@@ -69,6 +71,9 @@ export default function MyProductsPage() {
             <label className="text-sm font-semibold">Name
               <Input className="mt-1" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
             </label>
+            <div className="sm:col-span-2">
+              <ImageUpload label="Product Image" value={editing.image} onChange={(url) => setEditing({ ...editing, image: url })} previewClassName="h-32 w-full rounded-2xl object-cover" />
+            </div>
             <label className="text-sm font-semibold">Description
               <Input className="mt-1" value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} />
             </label>

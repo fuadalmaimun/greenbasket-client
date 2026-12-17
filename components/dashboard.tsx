@@ -9,6 +9,7 @@ import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer,
   Tooltip, XAxis, YAxis,
 } from "recharts";
+import ImageUpload from "@/components/ImageUpload";
 import { api, apiError } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { MonthlySale, Order } from "@/lib/types";
@@ -184,9 +185,9 @@ export function ProfileForm({ title }: { title: string }) {
           <label className="text-sm font-semibold sm:col-span-2">Address
             <Input className="mt-1" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
           </label>
-          <label className="text-sm font-semibold sm:col-span-2">Photo URL
-            <Input className="mt-1" value={form.image} onChange={(e) => setForm({ ...form, image: e.target.value })} />
-          </label>
+          <div className="sm:col-span-2">
+            <ImageUpload label="Profile Photo" value={form.image} onChange={(url) => setForm({ ...form, image: url })} previewClassName="h-28 w-28 rounded-full object-cover" />
+          </div>
           {me.data?.role === "store-manager" && (
             <label className="text-sm font-semibold sm:col-span-2">Store Name
               <Input className="mt-1" value={form.storeName} onChange={(e) => setForm({ ...form, storeName: e.target.value })} />
