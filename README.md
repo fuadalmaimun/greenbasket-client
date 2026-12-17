@@ -69,13 +69,14 @@ node scripts/create-demo-users.mjs
 
 | Role | Email | Password |
 | --- | --- | --- |
-| Admin | admin@greenbasket.com | GreenAdmin@2026 |
-| Store Manager | manager@greenbasket.com | GreenManager@2026 |
+| Admin | fuadmaymun0@gmail.com | GreenAdmin@2026 |
+| Store Manager | manager@gmail.com | Manager88 |
 | Customer | customer@greenbasket.com | GreenCustomer@2026 |
 
-The Store Manager starts as **pending** — login as Admin, open
-**Manage Users** and click **Approve**. Change these demo passwords
-before submission.
+The Store Manager account above is already approved and active
+(store: Shopno store). A newly registered Store Manager starts as
+**pending** — login as Admin, open **Manage Users** and click
+**Approve**.
 
 ## Environment Variables
 
