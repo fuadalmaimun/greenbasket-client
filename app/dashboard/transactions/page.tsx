@@ -5,7 +5,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { DashboardLoading, statusTone, useRoleGuard } from "@/components/dashboard";
-import { Badge, Button, Card, EmptyState, Input, Select, toastError, toastSuccess } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, Input, Select, confirmDialog, toastError, toastSuccess } from "@/components/ui";
 import { api, apiError } from "@/lib/api";
 import { Transaction } from "@/lib/types";
 import { formatPrice } from "@/lib/utils";
@@ -36,6 +36,18 @@ export default function TransactionsPage() {
       });
       toastSuccess("Coupon created");
       setCoupon({ code: "", discountPercent: "", usageLimit: "100" });
+      coupons.refetch();
+    } catch (error) {
+      toastError(apiError(error));
+    }
+  }
+
+  async function toggleCoupon(couponItem: any) {
+    const cancelling = couponItem.active !== false;
+    if (cancelling && !(await confirmDialog("Cancel this coupon?", `${couponItem.code} will stop working at checkout.`))) return;
+    try {
+      await api.patch(`/admin/coupons/${couponItem._id}`, { active: !cancelling });
+      toastSuccess(cancelling ? "Coupon cancelled" : "Coupon activated");
       coupons.refetch();
     } catch (error) {
       toastError(apiError(error));
@@ -94,9 +106,20 @@ export default function TransactionsPage() {
           <Input type="number" min="1" placeholder="Usage limit" value={coupon.usageLimit} onChange={(e) => setCoupon({ ...coupon, usageLimit: e.target.value })} />
           <Button type="submit">Create Coupon</Button>
         </form>
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-4 space-y-2">
           {(coupons.data || []).map((c: any) => (
-            <Badge key={c._id}>{c.code} • {c.discountPercent}% off • used {c.usedCount}/{c.usageLimit}</Badge>
+            <div key={c._id} className="flex flex-wrap items-center gap-2 rounded-2xl border border-green-100 px-4 py-2.5">
+              <span className="font-bold">{c.code}</span>
+              <span className="text-sm text-gray-500">{c.discountPercent}% off • used {c.usedCount}/{c.usageLimit}</span>
+              <Badge tone={c.active === false ? "red" : "green"}>{c.active === false ? "Cancelled" : "Active"}</Badge>
+              <span className="ml-auto">
+                {c.active === false ? (
+                  <Button className="px-3 py-1.5" onClick={() => toggleCoupon(c)}>Activate</Button>
+                ) : (
+                  <Button variant="danger" className="px-3 py-1.5" onClick={() => toggleCoupon(c)}>Cancel Coupon</Button>
+                )}
+              </span>
+            </div>
           ))}
         </div>
       </Card>

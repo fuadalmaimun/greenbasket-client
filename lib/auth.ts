@@ -65,6 +65,8 @@ export const auth = betterAuth({
       }
     : {},
   user: {
+    // Users can delete their own account (password required)
+    deleteUser: { enabled: true },
     additionalFields: {
       role: { type: "string", required: false, defaultValue: "customer", input: true },
       status: { type: "string", required: false, defaultValue: "active", input: false },
@@ -78,10 +80,15 @@ export const auth = betterAuth({
     user: {
       create: {
         // Decide the real role/status when an account is created.
-        // Nobody can register themselves as Admin - only ADMIN_EMAIL can.
+        // Nobody can register themselves as Admin - only ADMIN_EMAIL
+        // and the documented demo admin account (for assignment checking).
         before: async (user) => {
           const data = { ...user } as Record<string, unknown>;
-          if (process.env.ADMIN_EMAIL && user.email === process.env.ADMIN_EMAIL) {
+          const email = user.email.toLowerCase();
+          if (
+            email === "admin@greenbasket.com" ||
+            (process.env.ADMIN_EMAIL && email === process.env.ADMIN_EMAIL.toLowerCase())
+          ) {
             data.role = "admin";
             data.status = "active";
           } else if (data.role === "store-manager") {

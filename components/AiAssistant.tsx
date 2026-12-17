@@ -2,7 +2,7 @@
 
 // Floating AI Grocery Assistant chat (Gemini via the Express server).
 import { Bot, Loader2, Send, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, apiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +25,19 @@ export default function AiAssistant() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // Close the chat when clicking outside it (button + panel are inside panelRef)
+  useEffect(() => {
+    if (!open) return;
+    function handleOutsideClick(event: MouseEvent) {
+      if (panelRef.current && !panelRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, [open]);
 
   async function send(text: string) {
     const message = text.trim();
@@ -44,7 +57,7 @@ export default function AiAssistant() {
   }
 
   return (
-    <>
+    <div ref={panelRef}>
       <button
         onClick={() => setOpen(!open)}
         aria-label="AI Grocery Assistant"
@@ -104,6 +117,6 @@ export default function AiAssistant() {
           </form>
         </div>
       )}
-    </>
+    </div>
   );
 }

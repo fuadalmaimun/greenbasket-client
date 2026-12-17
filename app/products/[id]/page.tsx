@@ -23,6 +23,7 @@ export default function ProductDetailsPage() {
   const [quantity, setQuantity] = useState(1);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
+  const [reviewError, setReviewError] = useState("");
 
   // Private route guard with redirect-back
   useEffect(() => {
@@ -36,6 +37,17 @@ export default function ProductDetailsPage() {
     queryFn: () => fetchProduct(id),
     enabled: Boolean(session),
   });
+
+  // Reviews are purchaser-only: check if this customer bought the product,
+  // so we can explain clearly instead of the form silently failing.
+  const myOrders = useQuery({
+    queryKey: ["my-orders-for-review"],
+    queryFn: async () => (await api.get("/orders/my")).data as any[],
+    enabled: Boolean(session),
+  });
+  const boughtThis = (myOrders.data || []).some((order) =>
+    (order.items || []).some((item: any) => item.productId === id)
+  );
 
   if (isPending || query.isLoading) {
     return (
@@ -76,9 +88,11 @@ export default function ProductDetailsPage() {
     try {
       await api.post(`/products/${id}/reviews`, { rating, comment });
       toastSuccess("Review submitted. Thank you!");
+      setReviewError("");
       setComment("");
       query.refetch();
     } catch (error) {
+      setReviewError(apiError(error));
       toastError(apiError(error));
     }
   }
@@ -185,6 +199,12 @@ export default function ProductDetailsPage() {
         </Card>
         <Card>
           <h2 className="text-xl font-extrabold text-green-950">Write a Review</h2>
+          {!myOrders.isLoading && !boughtThis ? (
+            <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              <p className="font-bold">Only customers who bought this product can review it.</p>
+              <p className="mt-1">Please order this product first. After ordering, you can come back here and write your review.</p>
+            </div>
+          ) : (
           <form onSubmit={submitReview} className="mt-4 space-y-3">
             <label className="block text-sm font-semibold">Your rating
               <select value={rating} onChange={(e) => setRating(Number(e.target.value))} className="mt-1 w-full rounded-2xl border border-green-200 px-3 py-2.5">
@@ -192,8 +212,12 @@ export default function ProductDetailsPage() {
               </select>
             </label>
             <Input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="How was this product?" required />
+            {reviewError && (
+              <p className="rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700">{reviewError}</p>
+            )}
             <Button type="submit">Submit Review</Button>
           </form>
+          )}
         </Card>
       </section>
 
