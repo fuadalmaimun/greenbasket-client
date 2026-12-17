@@ -10,6 +10,7 @@ import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { nextCookies } from "better-auth/next-js";
+import { emailOTP } from "better-auth/plugins/email-otp";
 import { jwt } from "better-auth/plugins/jwt";
 import { MongoClient } from "mongodb";
 
@@ -105,6 +106,40 @@ export const auth = betterAuth({
     },
   },
   plugins: [
+    // Forgot password by email OTP: 6-digit code, 10 minute expiry,
+    // hashed in the database, max 5 tries, rate limited by Better Auth.
+    // The code is emailed through Resend (RESEND_API_KEY + EMAIL_FROM).
+    emailOTP({
+      otpLength: 6,
+      expiresIn: 600,
+      allowedAttempts: 5,
+      storeOTP: "hashed",
+      rateLimit: { window: 60, max: 3 },
+      sendVerificationOTP: async ({ email, otp, type }) => {
+        if (type !== "forget-password") return;
+        const apiKey = process.env.RESEND_API_KEY;
+        if (!apiKey) {
+          console.error("RESEND_API_KEY is not set, OTP email was not sent");
+          return;
+        }
+        const from = process.env.EMAIL_FROM || "GreenBasket <onboarding@resend.dev>";
+        const response = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            from,
+            to: [email],
+            subject: "GreenBasket password reset code",
+            text: `Your GreenBasket password reset code is ${otp}. It expires in 10 minutes. If you did not ask for this, ignore this email.`,
+            html: `<p>Your GreenBasket password reset code is:</p><p style="font-size:28px;font-weight:bold;letter-spacing:4px">${otp}</p><p>It expires in 10 minutes. If you did not ask for this, ignore this email.</p>`,
+          }),
+        });
+        if (!response.ok) console.error("Resend OTP email failed", response.status);
+      },
+    }),
     jwt({
       jwt: {
         expirationTime: "7d",

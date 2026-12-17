@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import ImageUpload from "@/components/ImageUpload";
-import { Button, Input, Select, toastError, toastSuccess } from "@/components/ui";
+import { Button, Input, PasswordInput, Select, toastError, toastSuccess } from "@/components/ui";
 import { signIn, signUp } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
@@ -124,7 +124,7 @@ export default function RegisterPage() {
             )}
 
             <div>
-              <Input type="password" required placeholder="Password" value={form.password} onChange={(e) => update("password", e.target.value)} />
+              <PasswordInput required placeholder="Password" value={form.password} onChange={(e) => update("password", e.target.value)} />
               <p className="mt-1 text-xs text-gray-500">At least 6 characters with one uppercase and one lowercase letter.</p>
               {form.password && passwordError(form.password) && (
                 <p className="mt-1 text-xs font-semibold text-red-500">{passwordError(form.password)}</p>

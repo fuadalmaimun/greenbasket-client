@@ -12,7 +12,7 @@ export default function MyCartPage() {
   useRoleGuard(["customer", "admin", "store-manager"]);
   const { items, increase, decrease, removeItem, subtotal, totalQuantity } = useCart();
   const router = useRouter();
-  const deliveryCharge = subtotal >= 30 || subtotal === 0 ? 0 : 1.99;
+  // Delivery charge is chosen at checkout: ৳60 inside Dhaka, ৳130 outside
 
   if (items.length === 0) {
     return (
@@ -59,8 +59,8 @@ export default function MyCartPage() {
           <div className="mt-4 space-y-2 text-sm">
             <p className="flex justify-between"><span>Total Quantity</span><span className="font-bold">{totalQuantity}</span></p>
             <p className="flex justify-between"><span>Subtotal</span><span>{formatPrice(subtotal)}</span></p>
-            <p className="flex justify-between"><span>Delivery Charge</span><span>{deliveryCharge === 0 ? "Free" : formatPrice(deliveryCharge)}</span></p>
-            <p className="flex justify-between border-t border-green-100 pt-3 text-lg font-extrabold"><span>Total</span><span>{formatPrice(subtotal + deliveryCharge)}</span></p>
+            <p className="flex justify-between"><span>Delivery Charge</span><span className="text-right">৳60 / ৳130<br /><span className="text-xs text-gray-500">Inside / Outside Dhaka, at checkout</span></span></p>
+            <p className="flex justify-between border-t border-green-100 pt-3 text-lg font-extrabold"><span>Subtotal</span><span>{formatPrice(subtotal)}</span></p>
           </div>
           <Button className="mt-5 w-full py-3" onClick={() => router.push("/checkout")}>
             Proceed to Checkout

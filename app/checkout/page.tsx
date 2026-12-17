@@ -8,7 +8,7 @@ import { Badge, Button, Card, EmptyState, Input, toastError, toastSuccess } from
 import { api, apiError } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { useCart } from "@/lib/cart";
-import { cn, formatPrice } from "@/lib/utils";
+import { cn, DELIVERY_CHARGES, DeliveryArea, formatPrice } from "@/lib/utils";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -16,16 +16,26 @@ export default function CheckoutPage() {
   const { items, subtotal, clearCart } = useCart();
   const [form, setForm] = useState({ name: "", phone: "", address: "" });
   const [paymentMethod, setPaymentMethod] = useState<"COD" | "Stripe">("Stripe");
+  const [deliveryArea, setDeliveryArea] = useState<DeliveryArea>("inside-dhaka");
   const [couponCode, setCouponCode] = useState("");
   const [discountPercent, setDiscountPercent] = useState(0);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!isPending && !session) router.replace("/login?redirect=/checkout");
-    if (session?.user) setForm((f) => ({ ...f, name: session.user.name || "" }));
+    if (session?.user) {
+      const user = session.user as typeof session.user & { phone?: string; address?: string };
+      // Prefill name, phone and address from the saved profile (editable)
+      setForm((f) => ({
+        name: f.name || user.name || "",
+        phone: f.phone || user.phone || "",
+        address: f.address || user.address || "",
+      }));
+    }
   }, [isPending, session, router]);
 
-  const deliveryCharge = subtotal >= 30 || subtotal === 0 ? 0 : 1.99;
+  const delivery = DELIVERY_CHARGES[deliveryArea];
+  const deliveryCharge = subtotal === 0 ? 0 : delivery.usd;
   const discount = Math.round(subtotal * discountPercent) / 100;
   const total = Math.round((subtotal + deliveryCharge - discount) * 100) / 100;
 
@@ -49,6 +59,7 @@ export default function CheckoutPage() {
         phone: form.phone,
         address: form.address,
         paymentMethod,
+        deliveryArea,
         couponCode: discountPercent ? couponCode : undefined,
         items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
       });
@@ -98,6 +109,16 @@ export default function CheckoutPage() {
               <Input required placeholder="Contact Number" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
               <Input required placeholder="Delivery Address" className="sm:col-span-2" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
             </div>
+            <p className="mt-4 text-sm font-semibold">Delivery Area</p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              {(Object.keys(DELIVERY_CHARGES) as DeliveryArea[]).map((area) => (
+                <label key={area} className={cn("flex cursor-pointer items-center gap-3 rounded-2xl border p-3", deliveryArea === area ? "border-green-600 bg-green-50" : "border-green-100")}>
+                  <input type="radio" name="deliveryArea" checked={deliveryArea === area} onChange={() => setDeliveryArea(area)} />
+                  <span className="text-sm font-bold">{DELIVERY_CHARGES[area].label}</span>
+                  <span className="ml-auto text-sm font-bold text-green-700">৳{DELIVERY_CHARGES[area].bdt}</span>
+                </label>
+              ))}
+            </div>
           </Card>
 
           <Card>
@@ -142,7 +163,7 @@ export default function CheckoutPage() {
           </div>
           <div className="mt-5 space-y-2 border-t border-green-100 pt-4 text-sm">
             <p className="flex justify-between"><span>Subtotal</span><span>{formatPrice(subtotal)}</span></p>
-            <p className="flex justify-between"><span>Delivery Charge</span><span>{deliveryCharge === 0 ? "Free" : formatPrice(deliveryCharge)}</span></p>
+            <p className="flex justify-between"><span>Delivery Charge ({delivery.label})</span><span>৳{delivery.bdt} ({formatPrice(deliveryCharge)})</span></p>
             <p className="flex justify-between text-green-700"><span>Discount</span><span>-{formatPrice(discount)}</span></p>
             <p className="flex justify-between border-t border-green-100 pt-3 text-lg font-extrabold"><span>Total</span><span>{formatPrice(total)}</span></p>
           </div>

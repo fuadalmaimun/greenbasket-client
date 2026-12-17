@@ -6,8 +6,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { dashboardHome } from "@/components/Navbar";
-import { Button, Input, toastError, toastSuccess } from "@/components/ui";
-import { authClient, signIn } from "@/lib/auth-client";
+import { Button, Input, PasswordInput, toastError, toastSuccess } from "@/components/ui";
+import { signIn } from "@/lib/auth-client";
 
 function LoginForm() {
   const router = useRouter();
@@ -61,19 +61,11 @@ function LoginForm() {
 
           <form onSubmit={handleLogin} className="space-y-4">
             <Input type="email" required placeholder="Email Address" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <Input type="password" required placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <PasswordInput required placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
             <p className="text-right">
-              <button
-                type="button"
-                className="text-sm font-semibold text-green-700 hover:underline"
-                onClick={async () => {
-                  if (!email) return toastError("Write your email first");
-                  const { error } = await (authClient as any).requestPasswordReset?.({ email, redirectTo: "/login" }) || {};
-                  toastSuccess(error ? "Password reset email could not be sent" : "If this email exists, a reset link was sent");
-                }}
-              >
+              <Link href="/forgot-password" className="text-sm font-semibold text-green-700 hover:underline">
                 Forgot Password?
-              </button>
+              </Link>
             </p>
             <Button type="submit" className="w-full py-3 text-base" disabled={loading}>
               {loading && <Loader2 className="h-4 w-4 animate-spin" />} Login

@@ -21,3 +21,12 @@ export function discountPercent(product: { price: number; discountPrice?: number
   if (!product.discountPrice) return 0;
   return Math.round(((product.price - product.discountPrice) / product.price) * 100);
 }
+
+// Delivery charge: Inside Dhaka ৳60, Outside Dhaka ৳130.
+// Product prices are in USD, so the taka charge is converted
+// at ৳120 = $1 for the order total / Stripe payment.
+export type DeliveryArea = "inside-dhaka" | "outside-dhaka";
+export const DELIVERY_CHARGES: Record<DeliveryArea, { bdt: number; usd: number; label: string }> = {
+  "inside-dhaka": { bdt: 60, usd: 0.5, label: "Inside Dhaka" },
+  "outside-dhaka": { bdt: 130, usd: 1.08, label: "Outside Dhaka" },
+};
