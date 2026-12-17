@@ -38,9 +38,18 @@ export const auth = betterAuth({
   // Locally without it, a random secret is generated per restart.
   secret: process.env.BETTER_AUTH_SECRET || crypto.randomUUID(),
   baseURL: process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL,
+  // The site runs on two production domains; both must be trusted
+  // or sign-in from the short domain fails with "Invalid origin".
+  // TRUSTED_ORIGINS (comma separated) can add more.
   trustedOrigins: [
+    "https://greenbasket-client.vercel.app",
+    "https://greenbasket-client-programing-hero1.vercel.app",
     "http://localhost:3000",
     ...(process.env.NEXT_PUBLIC_APP_URL ? [process.env.NEXT_PUBLIC_APP_URL] : []),
+    ...(process.env.BETTER_AUTH_URL ? [process.env.BETTER_AUTH_URL] : []),
+    ...(process.env.TRUSTED_ORIGINS
+      ? process.env.TRUSTED_ORIGINS.split(",").map((url) => url.trim()).filter(Boolean)
+      : []),
   ],
   database: getDatabase(),
   emailAndPassword: {
