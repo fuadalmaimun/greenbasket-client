@@ -63,7 +63,7 @@ export default function RegisterPage() {
 
   async function handleGoogle() {
     const { error } = await signIn.social({ provider: "google", callbackURL: "/dashboard/customer-home" });
-    if (error) toastError("Google login is not configured yet. Add Google keys in .env.local.");
+    if (error) toastError("Google login is not set up yet. Please use email and password.");
   }
 
   return (

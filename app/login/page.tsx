@@ -37,7 +37,7 @@ function LoginForm() {
       provider: "google",
       callbackURL: redirect || "/dashboard/customer-home",
     });
-    if (error) toastError("Google login is not configured yet. Add Google keys in .env.local.");
+    if (error) toastError("Google login is not set up yet. Please use email and password.");
   }
 
   return (
