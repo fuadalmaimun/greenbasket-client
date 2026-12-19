@@ -12,14 +12,57 @@ import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { jwt } from "better-auth/plugins/jwt";
+import { symmetricDecrypt } from "better-auth/crypto";
 import { MongoClient } from "mongodb";
+
+// One secret for everything. IMPORTANT: if local and production share
+// the same database, BETTER_AUTH_SECRET must be the SAME in both,
+// otherwise the JWKS signing key cannot be decrypted and
+// /api/auth/get-session fails with 500 after login.
+const authSecret = process.env.BETTER_AUTH_SECRET || crypto.randomUUID();
+if (!process.env.BETTER_AUTH_SECRET) {
+  console.error(
+    "[GreenBasket] BETTER_AUTH_SECRET is not set. Set it in .env.local " +
+      "(same value as Vercel if you use the same database)."
+  );
+}
+if (!process.env.MONGODB_URI) {
+  console.error(
+    "[GreenBasket] MONGODB_URI is not set. Auth is using in-memory demo users."
+  );
+}
+
+// Self-heal: delete JWKS keys encrypted with a different secret
+// (e.g. created by a local run with another BETTER_AUTH_SECRET).
+// Better Auth then creates a fresh key, so login/session work again.
+let authReady: Promise<void> = Promise.resolve();
+async function cleanBadJwks(client: MongoClient) {
+  try {
+    const db = client.db(process.env.MONGODB_DB || "greenbasket");
+    const keys = await db.collection("jwks").find({}).toArray();
+    for (const key of keys) {
+      try {
+        await symmetricDecrypt({
+          key: authSecret,
+          data: JSON.parse(String(key.privateKey)),
+        });
+      } catch {
+        console.error("[GreenBasket] Removing JWKS key encrypted with a different secret");
+        await db.collection("jwks").deleteOne({ _id: key._id });
+      }
+    }
+  } catch (error) {
+    console.error("[GreenBasket] JWKS cleanup failed", error);
+  }
+}
 
 // Pick the database: real MongoDB if the URI is set, else memory demo
 function getDatabase() {
   const uri = process.env.MONGODB_URI;
   if (uri) {
     const client = new MongoClient(uri);
-    return mongodbAdapter(client.db("greenbasket"), { client }) // same database as the server;
+    authReady = cleanBadJwks(client);
+    return mongodbAdapter(client.db(process.env.MONGODB_DB || "greenbasket"), { client });
   }
   // Memory adapter needs empty collections for each Better Auth model
   return memoryAdapter({
@@ -37,7 +80,7 @@ const googleConfigured =
 export const auth = betterAuth({
   // In production BETTER_AUTH_SECRET must be set in Vercel env.
   // Locally without it, a random secret is generated per restart.
-  secret: process.env.BETTER_AUTH_SECRET || crypto.randomUUID(),
+  secret: authSecret,
   baseURL: process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL,
   // The site runs on two production domains; both must be trusted
   // or sign-in from the short domain fails with "Invalid origin".
@@ -157,3 +200,9 @@ export const auth = betterAuth({
     nextCookies(),
   ],
 });
+
+// Auth routes wait for the JWKS cleanup once, so the first
+// get-session after a secret mismatch does not return 500.
+export function ensureAuthReady() {
+  return authReady;
+}

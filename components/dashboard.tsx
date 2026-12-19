@@ -1,7 +1,7 @@
 "use client";
 
 // Shared dashboard pieces: stat cards, charts, tables, profile form.
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { ReactNode, useEffect, useState } from "react";
@@ -11,7 +11,7 @@ import {
 } from "recharts";
 import ImageUpload from "@/components/ImageUpload";
 import { api, apiError } from "@/lib/api";
-import { useSession } from "@/lib/auth-client";
+import { authClient, useSession } from "@/lib/auth-client";
 import { MonthlySale, Order } from "@/lib/types";
 import { cn, formatPrice } from "@/lib/utils";
 import { Badge, Button, Card, Input, toastError, toastSuccess } from "./ui";
@@ -129,6 +129,9 @@ export function RecentOrders({ orders }: { orders: Order[] }) {
 
 // Profile form shared by admin / manager / customer profile pages
 export function ProfileForm({ title }: { title: string }) {
+  const queryClient = useQueryClient();
+  const { refetch: refetchSession } = useSession();
+  const router = useRouter();
   const me = useQuery({ queryKey: ["me"], queryFn: async () => (await api.get("/me")).data });
   const [form, setForm] = useState({ name: "", phone: "", address: "", image: "", storeName: "" });
   const [saving, setSaving] = useState(false);
@@ -148,8 +151,20 @@ export function ProfileForm({ title }: { title: string }) {
     setSaving(true);
     try {
       await api.patch("/me", form);
+      // Also update the Better Auth user so the session (navbar,
+      // dashboard sidebar, checkout prefill) shows the new name/photo
+      // instantly, without a page reload.
+      await authClient.updateUser({
+        name: form.name,
+        image: form.image || undefined,
+        phone: form.phone,
+        address: form.address,
+        storeName: form.storeName || undefined,
+      } as any);
+      await refetchSession();
+      await queryClient.invalidateQueries();
+      router.refresh();
       toastSuccess("Profile updated successfully");
-      me.refetch();
     } catch (error) {
       toastError(apiError(error));
     } finally {
