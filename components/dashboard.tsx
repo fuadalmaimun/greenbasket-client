@@ -25,7 +25,15 @@ export function useRoleGuard(roles: string[]) {
   useEffect(() => {
     if (isPending) return;
     if (!session) router.replace(`/login?redirect=${window.location.pathname}`);
-    else if (role && !roles.includes(role)) router.replace("/dashboard/customer-home");
+    else if (role && !roles.includes(role)) {
+      // Wrong role for this page: go to that user's own dashboard,
+      // never show another role's page with this account's data.
+      router.replace(
+        role === "admin" ? "/dashboard/admin-home"
+        : role === "store-manager" ? "/dashboard/store-home"
+        : "/dashboard/customer-home"
+      );
+    }
   }, [isPending, session, role, roles, router]);
 
   return { session, isPending, role, allowed: Boolean(session && role && roles.includes(role)) };
@@ -130,9 +138,16 @@ export function RecentOrders({ orders }: { orders: Order[] }) {
 // Profile form shared by admin / manager / customer profile pages
 export function ProfileForm({ title }: { title: string }) {
   const queryClient = useQueryClient();
-  const { refetch: refetchSession } = useSession();
+  const { data: session, refetch: refetchSession } = useSession();
   const router = useRouter();
-  const me = useQuery({ queryKey: ["me"], queryFn: async () => (await api.get("/me")).data });
+  // Key the profile query by the logged-in account, so switching
+  // accounts can never show the previous user's profile.
+  const accountKey = session?.user?.email || session?.user?.id || "guest";
+  const me = useQuery({
+    queryKey: ["me", accountKey],
+    queryFn: async () => (await api.get("/me")).data,
+    enabled: Boolean(session?.user),
+  });
   const [form, setForm] = useState({ name: "", phone: "", address: "", image: "", storeName: "" });
   const [saving, setSaving] = useState(false);
 
@@ -159,7 +174,9 @@ export function ProfileForm({ title }: { title: string }) {
         image: form.image || undefined,
         phone: form.phone,
         address: form.address,
-        storeName: form.storeName || undefined,
+        // Only a store manager has a store name; never copy one
+        // onto the admin/customer account.
+        storeName: me.data?.role === "store-manager" ? form.storeName || undefined : undefined,
       } as any);
       await refetchSession();
       await queryClient.invalidateQueries();

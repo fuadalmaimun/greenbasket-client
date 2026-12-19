@@ -3,6 +3,7 @@ import { ProfileForm, useRoleGuard } from "@/components/dashboard";
 
 // Admin profile page.
 export default function AdminProfilePage() {
-  useRoleGuard(["admin"]);
+  const { allowed } = useRoleGuard(["admin"]);
+  if (!allowed) return null;
   return <ProfileForm title="Admin Profile" />;
 }

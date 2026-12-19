@@ -15,7 +15,7 @@ export default function RegisterPage() {
   const router = useRouter();
   const [form, setForm] = useState({
     name: "", email: "", image: "", password: "",
-    role: "customer", storeName: "", phone: "",
+    role: "customer", storeName: "", phone: "", address: "",
   });
   const [loading, setLoading] = useState(false);
 
@@ -47,6 +47,7 @@ export default function RegisterPage() {
       role: form.role,
       storeName: form.role === "store-manager" ? form.storeName : undefined,
       phone: form.phone || undefined,
+      address: form.address || undefined,
     } as any);
     setLoading(false);
     if (signUpError) {
@@ -89,6 +90,7 @@ export default function RegisterPage() {
             <Input type="email" required placeholder="Email Address" value={form.email} onChange={(e) => update("email", e.target.value)} />
             <ImageUpload label="Profile Photo (optional)" value={form.image} onChange={(url) => update("image", url)} publicUpload previewClassName="h-28 w-28 rounded-full object-cover" />
             <Input placeholder="Phone Number" value={form.phone} onChange={(e) => update("phone", e.target.value)} />
+            <Input placeholder="Address" value={form.address} onChange={(e) => update("address", e.target.value)} />
 
             <div>
               <p className="mb-2 text-sm font-semibold">I want to join as</p>

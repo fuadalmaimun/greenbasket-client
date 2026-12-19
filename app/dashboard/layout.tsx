@@ -63,7 +63,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-white">{user?.name || "Guest"}</p>
             <p className="truncate text-xs capitalize text-green-300">
-              {user?.storeName || role.replace("-", " ")}
+              {role === "store-manager" && user?.storeName ? user.storeName : role.replace("-", " ")}
             </p>
           </div>
         </div>
