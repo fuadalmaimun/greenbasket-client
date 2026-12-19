@@ -219,10 +219,10 @@ export const auth = betterAuth({
 // Auth routes wait for the JWKS cleanup once, so the first
 // get-session after a secret mismatch does not return 500.
 export function ensureAuthReady() {
-  // Re-check every few seconds: a local run with a different secret can
+  // Re-check every minute: a local run with a different secret can
   // add a bad JWKS key AFTER this server instance started, which
   // would make get-session/token return 500 until the next restart.
-  if (mongoClient && Date.now() - lastJwksCheck > 5_000) {
+  if (mongoClient && Date.now() - lastJwksCheck > 60_000) {
     lastJwksCheck = Date.now();
     authReady = cleanBadJwks(mongoClient);
   }
