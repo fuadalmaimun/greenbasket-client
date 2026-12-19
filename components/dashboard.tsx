@@ -151,15 +151,21 @@ export function ProfileForm({ title }: { title: string }) {
   const [form, setForm] = useState({ name: "", phone: "", address: "", image: "", storeName: "" });
   const [saving, setSaving] = useState(false);
 
+  // Account switched: clear the old account's form values at once,
+  // never show/save the previous user's name/photo for the new user.
   useEffect(() => {
-    if (me.data) {
+    setForm({ name: "", phone: "", address: "", image: "", storeName: "" });
+  }, [accountKey]);
+
+  useEffect(() => {
+    if (me.data && me.data.email?.toLowerCase() === session?.user?.email?.toLowerCase()) {
       setForm({
         name: me.data.name || "", phone: me.data.phone || "",
         address: me.data.address || "", image: me.data.image || "",
         storeName: me.data.storeName || "",
       });
     }
-  }, [me.data]);
+  }, [me.data, session?.user?.email]);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -171,7 +177,7 @@ export function ProfileForm({ title }: { title: string }) {
       // instantly, without a page reload.
       await authClient.updateUser({
         name: form.name,
-        image: form.image || undefined,
+        image: form.image || null,
         phone: form.phone,
         address: form.address,
         // Only a store manager has a store name; never copy one
@@ -189,7 +195,10 @@ export function ProfileForm({ title }: { title: string }) {
     }
   }
 
-  if (me.isLoading) return <DashboardLoading />;
+  // Wait until the loaded profile belongs to the logged-in account
+  if (me.isLoading || !me.data || me.data.email?.toLowerCase() !== session?.user?.email?.toLowerCase()) {
+    return <DashboardLoading />;
+  }
 
   return (
     <div className="max-w-2xl">
@@ -210,6 +219,9 @@ export function ProfileForm({ title }: { title: string }) {
         <form onSubmit={save} className="mt-6 grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-semibold">Name
             <Input className="mt-1" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          </label>
+          <label className="text-sm font-semibold">Email
+            <Input className="mt-1 bg-gray-50" value={me.data?.email || ""} readOnly />
           </label>
           <label className="text-sm font-semibold">Phone
             <Input className="mt-1" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />

@@ -36,6 +36,8 @@ if (!process.env.MONGODB_URI) {
 // (e.g. created by a local run with another BETTER_AUTH_SECRET).
 // Better Auth then creates a fresh key, so login/session work again.
 let authReady: Promise<void> = Promise.resolve();
+let mongoClient: MongoClient | null = null;
+let lastJwksCheck = 0;
 async function cleanBadJwks(client: MongoClient) {
   try {
     const db = client.db(process.env.MONGODB_DB || "greenbasket");
@@ -61,6 +63,7 @@ function getDatabase() {
   const uri = process.env.MONGODB_URI;
   if (uri) {
     const client = new MongoClient(uri);
+    mongoClient = client;
     authReady = cleanBadJwks(client);
     return mongodbAdapter(client.db(process.env.MONGODB_DB || "greenbasket"), { client });
   }
@@ -204,5 +207,12 @@ export const auth = betterAuth({
 // Auth routes wait for the JWKS cleanup once, so the first
 // get-session after a secret mismatch does not return 500.
 export function ensureAuthReady() {
+  // Re-check every minute: a local run with a different secret can
+  // add a bad JWKS key AFTER this server instance started, which
+  // would make get-session/token return 500 until the next restart.
+  if (mongoClient && Date.now() - lastJwksCheck > 60_000) {
+    lastJwksCheck = Date.now();
+    authReady = cleanBadJwks(mongoClient);
+  }
   return authReady;
 }

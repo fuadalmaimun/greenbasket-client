@@ -13,19 +13,17 @@ export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000
 
 export const api = axios.create({ baseURL: `${API_URL}/api` });
 
-let cachedToken = "";
-let tokenTime = 0;
-
+// IMPORTANT: never cache the token across requests. A cached token
+// belongs to the previous account after logout/login as another user
+// (no page reload), so /me would load and UPDATE the wrong profile
+// (e.g. admin photo appearing on the manager profile). Always ask
+// Better Auth for the current session's token.
 async function getToken(): Promise<string> {
-  // Reuse the token for 5 minutes to avoid extra requests
-  if (cachedToken && Date.now() - tokenTime < 5 * 60 * 1000) return cachedToken;
   try {
-    const res = await fetch("/api/auth/token");
+    const res = await fetch("/api/auth/token", { cache: "no-store" });
     if (!res.ok) return "";
     const data = await res.json();
-    cachedToken = data.token || "";
-    tokenTime = Date.now();
-    return cachedToken;
+    return data.token || "";
   } catch {
     return "";
   }
@@ -42,7 +40,6 @@ api.interceptors.response.use(
   (error) => {
     const status = error?.response?.status;
     if ((status === 401 || status === 403) && typeof window !== "undefined") {
-      cachedToken = "";
       // Only redirect from private pages, not from public browsing
       if (window.location.pathname.startsWith("/dashboard")) {
         window.location.href = `/login?redirect=${window.location.pathname}`;
