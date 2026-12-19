@@ -12,7 +12,6 @@ import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { jwt } from "better-auth/plugins/jwt";
-import { symmetricDecrypt } from "better-auth/crypto";
 import { MongoClient } from "mongodb";
 
 // One secret for everything. IMPORTANT: if local and production share
@@ -43,13 +42,20 @@ async function cleanBadJwks(client: MongoClient) {
     const db = client.db(process.env.MONGODB_DB || "greenbasket");
     const keys = await db.collection("jwks").find({}).toArray();
     for (const key of keys) {
+      // Private key encryption is disabled (see jwt plugin below), so
+      // a usable key is a plain JWK (has "kty"). Older encrypted keys
+      // only decrypt with the secret that created them; when local and
+      // production secrets differ, get-session/token fail with 500.
+      // Delete encrypted-format keys; Better Auth mints a plain one
+      // that works with any secret, so this cannot recur.
+      let plain = false;
       try {
-        await symmetricDecrypt({
-          key: authSecret,
-          data: JSON.parse(String(key.privateKey)),
-        });
+        plain = Boolean(JSON.parse(String(key.privateKey)).kty);
       } catch {
-        console.error("[GreenBasket] Removing JWKS key encrypted with a different secret");
+        plain = false;
+      }
+      if (!plain) {
+        console.error("[GreenBasket] Removing encrypted JWKS key");
         await db.collection("jwks").deleteOne({ _id: key._id });
       }
     }
@@ -187,6 +193,12 @@ export const auth = betterAuth({
       },
     }),
     jwt({
+      jwks: {
+        // Plain private key in DB: an encrypted key breaks login
+        // (get-session 500) whenever the secret differs between
+        // local and production runs sharing one database.
+        disablePrivateKeyEncryption: true,
+      },
       jwt: {
         expirationTime: "7d",
         // Put role info inside the JWT so the Express API can guard routes
@@ -207,10 +219,10 @@ export const auth = betterAuth({
 // Auth routes wait for the JWKS cleanup once, so the first
 // get-session after a secret mismatch does not return 500.
 export function ensureAuthReady() {
-  // Re-check every minute: a local run with a different secret can
+  // Re-check every few seconds: a local run with a different secret can
   // add a bad JWKS key AFTER this server instance started, which
   // would make get-session/token return 500 until the next restart.
-  if (mongoClient && Date.now() - lastJwksCheck > 60_000) {
+  if (mongoClient && Date.now() - lastJwksCheck > 5_000) {
     lastJwksCheck = Date.now();
     authReady = cleanBadJwks(mongoClient);
   }
